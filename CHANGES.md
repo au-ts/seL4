@@ -268,8 +268,6 @@ scope includes. All issues we are currently aware of that affect verification as
 - AArch64 Hyp: trap further register access for VCPU threads, setting TIDCP, TLOR, TID5.
 - AArch32 Hyp: trap further register access for VCPU threads, setting SWIO (Arm-v7A) and TERR (Arm-v8A).
 - AArch32 Armv8-A: also trap reads to virtual memory registers, setting TRVM.
-- Remove `seL4_VCPUReg_ACTLR` and VCPU access to the implementation defined ACTLR in general. This means only seL4, or
-  the boot chain before seL4, choose the value of this register and this value remains constant.
 - Hyp: remove the ArmHypEnableVCPUCP14SaveAndRestore config option. The implementation of this config option was
   unfinished and did not actually work.
 - CMake: KernelBenchmarks now depends on KernelArmExportPMUUser. No behaviour change, this models what C #defines did
@@ -345,9 +343,6 @@ scope includes. All issues we are currently aware of that affect verification as
 - ARM Hyp: VMs now trap on access to implementation-defined system registers and, on AArch64, LORegion and ID group 5
   registers. VMMs may need to ignore or emulate these accesses or inject an exception into the guest.
 - Several VCPU register enum values have changed. These changes are source compatible, but binary breaking.
-- `seL4_VCPUReg_ACTLR` no longer exists and access to the ACTLR register by VMs is trapped. Modifying the value is no
-  longer possible. If the real value of this register needs to be reported by a VMM to a VM, it can be determined
-  statically by config from the seL4 source and/or the boot code that runs before it.
 - seL4 now traps access to the PMU for guests. Linux touches PMU registers during boot, so Virtual Machine Monitors have
   to emulate access. If no further PMU use is required, returning zero on read and ignoring writes is enough to run
   Linux.
