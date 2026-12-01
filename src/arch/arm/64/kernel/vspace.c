@@ -1434,7 +1434,7 @@ static exception_t decodeARMVSpaceRootInvocation(word_t invLabel, word_t length,
         vptr_t vaddr, curVaddr;
         paddr_t base;
         vm_attributes_t attributes;
-        vm_rights_t vmRights, vmBaseRights;
+        vm_rights_t vmRights, vmBaseRights, capRights;
         seL4_CapRights_t vmGivenRights;
         vm_page_size_t frameSize, frameBaseSize;
         bool_t id_check_flag;
@@ -1512,7 +1512,8 @@ static exception_t decodeARMVSpaceRootInvocation(word_t invLabel, word_t length,
                 return EXCEPTION_SYSCALL_ERROR;
             }
 
-            vmRights = maskVMRights(cap_frame_cap_get_capFVMRights(frameCap), vmGivenRights);
+            capRights = cap_frame_cap_get_capFVMRights(frameCap);
+            vmRights = maskVMRights(capRights, vmGivenRights);
             frameSize = cap_frame_cap_get_capFSize(frameCap);
 
             if (id_check_flag != true) {
@@ -1571,7 +1572,8 @@ static exception_t decodeARMVSpaceRootInvocation(word_t invLabel, word_t length,
             frameCapSlot = lu_ret.slot;
             frameCap = frameCapSlot->cap;
 
-            vmRights = maskVMRights(cap_frame_cap_get_capFVMRights(frameCap), vmGivenRights);
+            capRights = cap_frame_cap_get_capFVMRights(frameCap);
+            vmRights = maskVMRights(capRights, vmGivenRights);
             frameSize = cap_frame_cap_get_capFSize(frameCap);
             curVaddr = vaddr + (i - frame_index) * BIT(pageBitsForSize(frameSize));
 
@@ -1580,8 +1582,10 @@ static exception_t decodeARMVSpaceRootInvocation(word_t invLabel, word_t length,
 
             base = pptr_to_paddr((void *)cap_frame_cap_get_capFBasePtr(frameCap));
             lookupPTSlot_ret_t pt_lu_ret = lookupPTSlot(vspaceRoot, curVaddr);
+            bool_t cap_read = (capRights == VMReadOnly || capRights == VMReadWrite);
             performPageInvocationMap(asid, frameCap, frameCapSlot,
-                                     makeUserPagePTE(base, vmRights, attributes, frameSize), pt_lu_ret.ptSlot);
+                                     makeUserPagePTE(base, vmRights, cap_read, attributes, frameSize),
+                                     pt_lu_ret.ptSlot);
         }
         setThreadState(NODE_STATE(ksCurThread), ThreadState_Restart);
         return EXCEPTION_NONE;
