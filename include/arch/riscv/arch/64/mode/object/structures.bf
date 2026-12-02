@@ -1,6 +1,7 @@
 --
 -- Copyright 2020, Data61, CSIRO (ABN 41 687 119 230)
 -- Copyright 2015, 2016 Hesham Almatary <heshamelmatary@gmail.com>
+-- Copyright 2026, UNSW
 --
 -- SPDX-License-Identifier: GPL-2.0-only
 --
@@ -222,5 +223,41 @@ block iommu_device {
     field       deviceID            24
     field_high  asidEntryPtr        35
 }
+#endif
+
+#ifdef CONFIG_RISCV_EXT_H
+block hstatus {
+    padding      14
+    field hupmm   2
+    padding      14
+    field vsxl    2
+    padding       9
+    field vtsr    1
+    field vtw     1
+    field vtvm    1
+    padding       2
+    field vgein   6
+    padding       2
+    field hu      1
+    field spvp    1
+    field spv     1
+    field gva     1
+    field vsbe    1
+    padding       5
+}
+
+block hvip {
+    padding      55
+    field vseip   1
+    padding       2
+    field vstip   1
+    padding       2
+    field vssip   1
+    padding       2
+}
+
+// block henvcfg {
+//    field fiom    1
+// }
 #endif
 #include <sel4/arch/shared_types.bf>

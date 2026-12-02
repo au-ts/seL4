@@ -39,6 +39,9 @@ typedef struct asid_pool asid_pool_t;
 
 typedef struct arch_tcb {
     user_context_t tcbContext;
+#ifdef CONFIG_RISCV_EXT_H
+    struct vcpu *tcbVCPU;
+#endif
 } arch_tcb_t;
 
 enum vm_rights {

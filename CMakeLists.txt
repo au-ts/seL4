@@ -126,6 +126,10 @@ elseif(KernelArchRiscV)
   # enabled
   string(APPEND _riscv_march "c")
 
+  if(KernelRiscvExtH)
+    string(APPEND _riscv_march "h")
+  endif()
+
   # Determine if GNU toolchain is used and if yes, whether GCC version >= 11.3 (implies binutils version >= 2.38)
   if(CMAKE_ASM_COMPILER_ID STREQUAL "GNU" AND CMAKE_C_COMPILER_VERSION VERSION_GREATER_EQUAL "11.3")
     # Manually enable Zicsr and Zifencei extensions

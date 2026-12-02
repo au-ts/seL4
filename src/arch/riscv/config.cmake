@@ -30,6 +30,9 @@ config_option(KernelRiscvExtF RISCV_EXT_F "RISC-V extension for single-precision
 config_option(KernelRiscvExtD RISCV_EXT_D "RISC-V extension for double-precision floating-point"
               DEFAULT ${_KernelRiscvExtD} DEPENDS "KernelArchRiscV")
 
+config_option(KernelRiscvExtH RISCV_EXT_H "RISC-V extension for hypervisor support"
+              DEFAULT ON DEPENDS "KernelArchRiscV")
+
 config_option(
   KernelRiscvUseClintMtime
   RISCV_USE_CLINT_MTIME
@@ -97,6 +100,10 @@ if(KernelRiscvExtF)
   set(KernelHaveFPU ON)
 endif()
 
+if(KernelRiscvExtH)
+  set(KernelRiscVHypervisorSupport ON)
+endif()
+
 # This is not supported on RISC-V
 set(KernelHardwareDebugAPIUnsupported ON CACHE INTERNAL "")
 
@@ -119,6 +126,7 @@ add_sources(
          object/interrupt.c
          object/objecttype.c
          object/tcb.c
+         object/vcpu.c
          smp/ipi.c
   ASMFILES head.S traps.S idle.S)
 
