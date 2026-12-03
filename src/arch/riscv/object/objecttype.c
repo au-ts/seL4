@@ -64,6 +64,9 @@ deriveCap_ret_t Arch_deriveCap(cte_t *slot, cap_t cap)
 #endif
     case cap_asid_control_cap:
     case cap_asid_pool_cap:
+#ifdef CONFIG_RISCV_EXT_H
+    case cap_vcpu_cap:
+#endif
         ret.cap = cap;
         ret.status = EXCEPTION_NONE;
         return ret;
@@ -163,6 +166,13 @@ finaliseCap_ret_t Arch_finaliseCap(cap_t cap, bool_t final)
 #endif
     case cap_asid_control_cap:
         break;
+#ifdef CONFIG_RISCV_EXT_H
+    case cap_vcpu_cap:
+        if (final) {
+            vcpu_finalise(VCPU_PTR(cap_vcpu_cap_get_capVCPUPtr(cap)));
+        }
+        break;
+#endif
     }
     fc_ret.remainder = cap_null_cap_new();
     fc_ret.cleanupInfo = cap_null_cap_new();
@@ -212,6 +222,14 @@ bool_t CONST Arch_sameRegionAs(cap_t cap_a, cap_t cap_b)
                    cap_asid_pool_cap_get_capASIDPool(cap_b);
         }
         break;
+#ifdef CONFIG_RISCV_EXT_H
+    case cap_vcpu_cap:
+        if (cap_get_capType(cap_b) == cap_vcpu_cap) {
+            return cap_vcpu_cap_get_capVCPUPtr(cap_a) ==
+                   cap_vcpu_cap_get_capVCPUPtr(cap_b);
+        }
+        break;
+#endif
     }
 
     return false;
@@ -255,6 +273,10 @@ word_t Arch_getObjectSize(word_t t)
 #if CONFIG_PT_LEVELS > 3
     case seL4_RISCV_Tera_Page:
         return seL4_TeraPageBits;
+#endif
+#ifdef CONFIG_RISCV_EXT_H
+    case seL4_RISCV_VCPUObject:
+        return VCPU_SIZE_BITS;
 #endif
     default:
         fail("Invalid object type");
@@ -370,6 +392,11 @@ cap_t Arch_createObject(object_t t, void *regionBase, word_t userSize, bool_t
         return cap_iommu_ddt_cap_new(0, 0, 0, (word_t)regionBase);
     case seL4_RISCV_IOMMUDeviceObject:
         return cap_iommu_device_cap_new((word_t)regionBase);
+#endif
+#ifdef CONFIG_RISCV_EXT_H
+    case seL4_RISCV_VCPUObject:
+        vcpu_init(VCPU_PTR(regionBase));
+        return cap_vcpu_cap_new(VCPU_REF(regionBase));
 #endif
     default:
         /*

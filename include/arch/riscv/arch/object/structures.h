@@ -71,6 +71,12 @@ typedef pte_t pde_t;
 #define WORD_BITS   (8 * sizeof(word_t))
 #define WORD_PTR(r) ((word_t *)(r))
 
+#ifdef CONFIG_RISCV_EXT_H
+#define VCPU_SIZE_BITS    seL4_VCPUBits
+#define VCPU_PTR(r)       ((struct vcpu *)(r))
+#define VCPU_REF(p)       ((word_t)(p))
+#endif
+
 static inline bool_t CONST cap_get_archCapIsPhysical(cap_t cap)
 {
     cap_tag_t ctag;
@@ -91,6 +97,10 @@ static inline bool_t CONST cap_get_archCapIsPhysical(cap_t cap)
 
     case cap_iommu_ddt_cap:
     case cap_iommu_device_cap:
+        return true;
+#endif
+#ifdef CONFIG_RISCV_EXT_H
+    case cap_vcpu_cap:
         return true;
 #endif
     case cap_asid_control_cap:
@@ -132,6 +142,10 @@ static inline word_t CONST cap_get_archCapSizeBits(cap_t cap)
     case cap_iommu_device_cap:
         return seL4_IOMMUDeviceBits;
 #endif
+#ifdef CONFIG_RISCV_EXT_H
+    case cap_vcpu_cap:
+        return seL4_VCPUBits;
+#endif
     case cap_asid_control_cap:
         return 0;
 
@@ -168,6 +182,10 @@ static inline void *CONST cap_get_archCapPtr(cap_t cap)
 
     case cap_iommu_device_cap:
         return (void *)cap_iommu_device_cap_get_capDevBasePtr(cap);
+#endif
+#ifdef CONFIG_RISCV_EXT_H
+    case cap_vcpu_cap:
+        return (void *)cap_vcpu_cap_get_capVCPUPtr(cap);
 #endif
     case cap_asid_control_cap:
         return NULL;

@@ -17,6 +17,9 @@ extern char kernel_stack_alloc[CONFIG_MAX_NUM_NODES][BIT(CONFIG_KERNEL_STACK_BIT
 
 void Arch_switchToThread(tcb_t *tcb)
 {
+    if (config_set(CONFIG_RISCV_EXT_H)) {
+        vcpu_switch(tcb->tcbArch.tcbVCPU);
+    }
     setVMRoot(tcb);
 }
 
@@ -40,6 +43,10 @@ BOOT_CODE void Arch_configureIdleThread(tcb_t *tcb)
 
 void Arch_switchToIdleThread(void)
 {
+    if (config_set(CONFIG_RISCV_EXT_H)) {
+        vcpu_switch(NULL);
+    }
+
     tcb_t *tcb = NODE_STATE(ksIdleThread);
 
     /* Force the idle thread to run on kernel page table */
@@ -58,10 +65,14 @@ void Arch_postModifyRegisters(tcb_t *tptr)
 
 void Arch_prepareNextDomain(void)
 {
-    /* Don't need to do anything */
+    if (config_set(CONFIG_RISCV_EXT_H)) {
+        vcpu_flush();
+    }
 }
 
 void Arch_prepareSetDomain(tcb_t *tptr, dom_t dom)
 {
-    /* Don't need to do anything */
+    if (config_set(CONFIG_RISCV_EXT_H)) {
+        vcpu_flush_if_current(tptr);
+    }
 }

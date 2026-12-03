@@ -143,6 +143,9 @@ tagged_union cap capType {
     tag iommu_ddt_cap       7
     tag iommu_device_cap    9
 #endif
+#ifdef CONFIG_RISCV_EXT_H
+    tag vcpu_cap            15
+#endif
 }
 
 ---- Arch-independent object types
@@ -226,6 +229,14 @@ block iommu_device {
 #endif
 
 #ifdef CONFIG_RISCV_EXT_H
+block vcpu_cap {
+    padding                         64
+
+    field      capType              5
+    field_high capVCPUPtr           39
+    padding                         20
+}
+
 block hstatus {
     padding      14
     field hupmm   2

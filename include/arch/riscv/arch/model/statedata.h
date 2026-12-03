@@ -20,6 +20,9 @@ NODE_STATE_BEGIN(archNodeState)
 /* TODO: add RISCV-dependent fields here */
 /* Bitmask of all cores should receive the reschedule IPI */
 NODE_STATE_DECLARE(word_t, ipiReschedulePending);
+#ifdef CONFIG_RISCV_EXT_H
+NODE_STATE_DECLARE(vcpu_t *, riscvKSCurrentVCPU);
+#endif
 NODE_STATE_END(archNodeState);
 
 extern asid_pool_t *riscvKSASIDTable[nASIDPools];

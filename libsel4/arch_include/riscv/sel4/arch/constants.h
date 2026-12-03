@@ -8,6 +8,9 @@
 
 #include <sel4/config.h>
 
+#define seL4_VCPUBits 12
+#define seL4_X86_VCPUBits    seL4_VCPUBits
+
 #ifdef CONFIG_RISCV_APLIC
 #define seL4_RISCV_IRQEdgeRising    4
 #define seL4_RISCV_IRQEdgeFalling   5

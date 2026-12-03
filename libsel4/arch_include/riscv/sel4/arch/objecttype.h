@@ -18,6 +18,9 @@ typedef enum _object {
     seL4_RISCV_IOMMUDDTObject,
     seL4_RISCV_IOMMUDeviceObject,
 #endif
+#ifdef CONFIG_RISCV_EXT_H
+    seL4_RISCV_VCPUObject,
+#endif
     seL4_ObjectTypeCount
 } seL4_ArchObjectType;
 

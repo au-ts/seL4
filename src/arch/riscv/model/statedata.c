@@ -27,4 +27,8 @@ pte_t kernel_image_level1_dev_pt[BIT(PT_INDEX_BITS)] ALIGN_BSS(BIT(seL4_PageTabl
 pte_t kernel_image_level1_log_buffer_pt[BIT(PT_INDEX_BITS)] ALIGN_BSS(BIT(seL4_PageTableBits));
 #endif
 
+#ifdef CONFIG_RISCV_EXT_H
+UP_STATE_DEFINE(vcpu_t *, riscvKSCurrentVCPU);
+#endif
+
 SMP_STATE_DEFINE(core_map_t, coreMap);
