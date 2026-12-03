@@ -14,7 +14,7 @@
 #include <model/statedata.h>
 #include <object/structures.h>
 #include <arch/types.h>
-
+#include <arch/object/vcpu.h>
 
 NODE_STATE_BEGIN(archNodeState)
 /* TODO: add RISCV-dependent fields here */

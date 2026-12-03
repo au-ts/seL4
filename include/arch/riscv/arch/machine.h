@@ -279,6 +279,20 @@ static inline void setVSpaceRoot(paddr_t addr, asid_t asid)
 #endif
 }
 
+#ifdef CONFIG_RISCV_EXT_H
+static inline word_t read_hgatp(void)
+{
+    word_t temp;
+    asm volatile("csrr %0, hgatp" : "=r"(temp));
+    return temp;
+}
+
+static inline void write_hgatp(word_t value)
+{
+    asm volatile("csrw hgatp, %0" :: "r"(value));
+}
+#endif
+
 void map_kernel_devices(void);
 
 /** MODIFIES: [*] */

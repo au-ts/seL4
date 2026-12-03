@@ -256,8 +256,11 @@ block hvip {
     padding       2
 }
 
-// block henvcfg {
-//    field fiom    1
-// }
+block hgatp {
+    field mode    4
+    padding       2
+    field vmid   14
+    field ppn    44
+}
 #endif
 #include <sel4/arch/shared_types.bf>

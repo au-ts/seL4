@@ -136,7 +136,6 @@ BOOT_CODE static void init_fpu(void)
 
 BOOT_CODE static void init_cpu(void)
 {
-
     activate_kernel_vspace();
     /* Write trap entry address to stvec */
     write_stvec((word_t)trap_entry);
@@ -151,6 +150,10 @@ BOOT_CODE static void init_cpu(void)
 #ifdef CONFIG_HAVE_FPU
     init_fpu();
 #endif
+
+    if (config_set(CONFIG_RISCV_EXT_H)) {
+        vcpu_boot_init();
+    }
 }
 
 /* This and only this function initialises the platform. It does NOT initialise any kernel state. */
