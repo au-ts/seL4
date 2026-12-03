@@ -61,19 +61,19 @@ def main(args: argparse.Namespace):
         from hardware import riscv_aia
         args.aia = riscv_aia.parse(parsed_dt, kernel_config_dict.get('CONFIG_RISCV_AIA') == 'ON')
 
+        # Devices enabled by a kernel option must be assigned to the kernel.
+        kernel_compats = {compat for node in parsed_dt.get_kernel_devices()
+                          for compat in node.get_prop('compatible').strings}
+        for option, macro, compat in (('KernelRiscvAPLIC', 'CONFIG_RISCV_APLIC', 'riscv,aplic'),
+                                      ('KernelRiscvIOMMU', 'CONFIG_RISCV_IOMMU', 'riscv,iommu')):
+            if kernel_config_dict.get(macro) == 'ON' and compat not in kernel_compats:
+                raise SystemExit(f'error: {option} is enabled, but no {compat} node is listed in '
+                                 '/chosen/seL4,kernel-devices')
+
     arg_dict = vars(args)
     for t in sorted(OUTPUTS.keys()):
         if arg_dict[t]:
             OUTPUTS[t].run(parsed_dt, hw_yaml, cfg, kernel_config_dict, args)
-
-    if args.config_out:
-        aplic = 'ON' if args.aia and args.aia['sources'] else 'OFF'
-        iommu = 'ON' if cfg.arch == 'riscv' and any(
-                'riscv,iommu' in node.get_prop('compatible').strings
-                for node in parsed_dt.get_kernel_devices()) else 'OFF'
-        with args.config_out:
-            args.config_out.write(f'config_set(KernelRiscvAPLIC RISCV_APLIC {aplic})\n')
-            args.config_out.write(f'config_set(KernelRiscvIOMMU RISCV_IOMMU {iommu})\n')
 
 
 if __name__ == '__main__':
@@ -91,8 +91,6 @@ if __name__ == '__main__':
                         required=True)
     parser.add_argument('--kernel-config-flags',
                         help='List of kernel config params', action='append', nargs='+')
-    parser.add_argument('--config-out', help='output file for derived CMake configuration',
-                        type=argparse.FileType('w'))
     parser.add_argument('--addrspace-max',
                         help='maximum address that is available as device untyped', type=int, default=32)
 

@@ -6,6 +6,13 @@
 
 config_option(KernelRiscvAIA RISCV_AIA "Enable RISC-V AIA" DEFAULT OFF)
 
+config_option(
+  KernelRiscvAPLIC RISCV_APLIC
+  "Enable the RISC-V AIA APLIC, for wired interrupts delivered as MSIs. The \
+    APLIC must be listed in /chosen/seL4,kernel-devices of the platform's device tree."
+  DEFAULT OFF
+  DEPENDS "KernelRiscvAIA")
+
 config_string(
   KernelPTLevels PT_LEVELS "Number of page \
     table levels for RISC-V depends on the mode. For example there are: \
@@ -32,6 +39,20 @@ config_option(KernelRiscvExtD RISCV_EXT_D "RISC-V extension for double-precision
 
 config_option(KernelRiscvExtH RISCV_EXT_H "RISC-V extension for hypervisor support"
               DEFAULT ON DEPENDS "KernelArchRiscV")
+
+config_option(
+  KernelRiscvIOMMU RISCV_IOMMU
+  "Enable RISC-V IOMMU support. The IOMMU(s) must be listed in \
+    /chosen/seL4,kernel-devices of the platform's device tree."
+  DEFAULT OFF
+  DEPENDS "KernelSel4ArchRiscV64")
+
+# Second-stage page tables are needed by both the H extension and the IOMMU.
+if(KernelRiscvExtH OR KernelRiscvIOMMU)
+  config_set(KernelRiscvSecondStagePT RISCV_SECOND_STAGE_PT ON)
+else()
+  config_set(KernelRiscvSecondStagePT RISCV_SECOND_STAGE_PT OFF)
+endif()
 
 config_option(
   KernelRiscvUseClintMtime
@@ -98,10 +119,6 @@ endif()
 
 if(KernelRiscvExtF)
   set(KernelHaveFPU ON)
-endif()
-
-if(KernelRiscvExtH)
-  set(KernelRiscVHypervisorSupport ON)
 endif()
 
 # This is not supported on RISC-V

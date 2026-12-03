@@ -212,6 +212,7 @@ devices:
       - index: 0
         kernel: APLIC_PPTR
         kernel_size: 0x4000
+        macro: CONFIG_RISCV_APLIC
 
   # IOMMU ownership is selected by /chosen/seL4,kernel-devices.
   - compatible:
@@ -220,6 +221,7 @@ devices:
       - index: 0
         kernel: RISCV_IOMMU_PPTR
         kernel_size: 0x1000
+        macro: CONFIG_RISCV_IOMMU
 
   # elfloader rules
   - compatible:
