@@ -13,8 +13,10 @@ typedef enum _object {
     seL4_RISCV_4K_Page = seL4_ModeObjectTypeCount,
     seL4_RISCV_Mega_Page,
     seL4_RISCV_PageTableObject,
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
     seL4_RISCV_RootX4PageTableObject,
+#endif
+#ifdef CONFIG_RISCV_IOMMU
     seL4_RISCV_IOMMUDDTObject,
     seL4_RISCV_IOMMUDeviceObject,
 #endif

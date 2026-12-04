@@ -21,7 +21,7 @@
 #define tcbArchCNodeEntries tcbCNodeEntries
 
 struct asid_pool {
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
     asid_entry_t array[BIT(asidLowBits)] ALIGN(BIT(seL4_ASIDEntryBits));
 #else
     pte_t *array[BIT(asidLowBits)];
@@ -126,7 +126,7 @@ static inline word_t CONST cap_get_archCapSizeBits(cap_t cap)
         return pageBitsForSize(cap_frame_cap_get_capFSize(cap));
 
     case cap_page_table_cap:
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
         return cap_page_table_cap_get_capPTRootX4(cap) ? seL4_RootX4PageTableBits : PT_SIZE_BITS;
 #else
         return PT_SIZE_BITS;

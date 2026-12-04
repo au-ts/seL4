@@ -9,10 +9,12 @@
 
 #include <config.h>
 
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
 enum riscv_map_type {
     RISCVMapSv39 = 0,
     RISCVMapSv39x4 = 1,
+#ifdef CONFIG_RISCV_IOMMU
     RISCVMapFQ = 2,
+#endif
 };
 #endif

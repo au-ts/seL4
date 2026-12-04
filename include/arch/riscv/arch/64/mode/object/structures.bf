@@ -24,7 +24,7 @@ base 64(39,1)
 block frame_cap {
     field       capFMappedASID      16
     field_high  capFBasePtr         39
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
     field       capFMapType         2
     padding                         7
 #else
@@ -35,7 +35,7 @@ block frame_cap {
     field       capFSize            2
     field       capFVMRights        2
     field       capFIsDevice        1
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
     padding                         13
     field       capFMappedAddress   41
 #else
@@ -48,7 +48,7 @@ block frame_cap {
 block page_table_cap {
     field       capPTMappedASID     16
     field_high  capPTBasePtr        39
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
     field       capPTMapType        2
     field       capPTRootX4         1
     padding                         6
@@ -57,7 +57,7 @@ block page_table_cap {
 #endif
 
     field       capType             5
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
     padding                         18
     field       capPTMappedAddress  41
 #else
@@ -201,13 +201,17 @@ block satp {
     field ppn           44
 }
 
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
 block asid_entry {
     field       ASID                16
     padding                         48
 
     field_high  rootPtr             27
+#ifdef CONFIG_RISCV_IOMMU
     field_high  deviceHeadPtr       34
+#else
+    padding                         34
+#endif
     field       mapType             2
     padding                         1
 }

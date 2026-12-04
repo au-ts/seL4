@@ -41,7 +41,7 @@ void copyGlobalMappings(pte_t *newlvl1pt);
 word_t *PURE lookupIPCBuffer(bool_t isReceiver, tcb_t *thread);
 lookupPTSlot_ret_t lookupPTSlot(pte_t *lvl1pt, vptr_t vptr);
 exception_t handleVMFault(tcb_t *thread, vm_fault_type_t vm_faultType);
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
 void unmapPageTable(asid_t asid, vptr_t vaddr, pte_t *pt, word_t mapType);
 void unmapPage(vm_page_size_t page_size, asid_t asid, vptr_t vptr, pptr_t pptr,
                word_t mapType);

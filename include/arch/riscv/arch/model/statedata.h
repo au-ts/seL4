@@ -27,7 +27,7 @@ NODE_STATE_END(archNodeState);
 
 extern asid_pool_t *riscvKSASIDTable[nASIDPools];
 
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
 static inline asid_entry_t *PURE lookupASIDEntry(asid_t asid)
 {
     if (asid == asidInvalid || asid >= BIT(ASID_BITS)) {

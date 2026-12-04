@@ -69,7 +69,7 @@ static inline void mdb_node_ptr_set_mdbPrev_np(mdb_node_t *node_ptr, word_t mdbP
 static inline bool_t isValidVTableRoot_fp(cap_t vspace_root_cap)
 {
     return cap_capType_equals(vspace_root_cap, cap_page_table_cap) &&
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
            cap_page_table_cap_get_capPTMappedASID(vspace_root_cap) != asidInvalid &&
            !cap_page_table_cap_get_capPTRootX4(vspace_root_cap);
 #else
@@ -84,7 +84,7 @@ static inline pte_t *findVSpaceForASID_fp(asid_t asid)
     if (unlikely(!poolPtr)) {
         return NULL;
     }
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
     return (pte_t *)asid_entry_ptr_get_rootPtr(&poolPtr->array[ASID_LOW(asid)]);
 #else
     return poolPtr->array[ASID_LOW(asid)];

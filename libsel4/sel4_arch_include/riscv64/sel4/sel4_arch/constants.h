@@ -40,7 +40,7 @@
 #define seL4_PageTableBits     12
 #define seL4_VSpaceBits        seL4_PageTableBits
 
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
 #define seL4_RootX4PageTableBits            (seL4_PageTableBits + 2)
 #define seL4_RootX4PageTableIndexBits       (seL4_PageTableIndexBits + 2)
 #define seL4_X4GPABits                      41
@@ -49,7 +49,13 @@
 #define seL4_NumASIDPoolsBits               8
 #define seL4_ASIDPoolIndexBits              8
 #define seL4_ASIDEntryBits                  4
+#else
+#define seL4_NumASIDPoolsBits   7
+#define seL4_ASIDPoolIndexBits  9
+#endif
+#define seL4_ASIDPoolBits       12
 
+#ifdef CONFIG_RISCV_IOMMU
 #define seL4_IOMMUDeviceBits                5
 #define seL4_IOMMUDDTBits                   12
 #define seL4_IOMMUDDTEntryBits              3
@@ -91,11 +97,7 @@
 /* RWFaultQueue clearErrors and status bits. */
 #define seL4_IOMMUFaultOverflow             (1 << 9)
 #define seL4_IOMMUFaultMemoryError          (1 << 8)
-#else
-#define seL4_NumASIDPoolsBits   7
-#define seL4_ASIDPoolIndexBits  9
 #endif
-#define seL4_ASIDPoolBits       12
 
 /* Untyped size limits */
 #define seL4_MinUntypedBits     4

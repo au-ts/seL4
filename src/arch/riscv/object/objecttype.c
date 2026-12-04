@@ -23,7 +23,7 @@ deriveCap_ret_t Arch_deriveCap(cte_t *slot, cap_t cap)
     switch (cap_get_capType(cap)) {
 
     case cap_page_table_cap:
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
         if (cap_page_table_cap_get_capPTMappedASID(cap) != asidInvalid) {
 #else
         if (cap_page_table_cap_get_capPTIsMapped(cap)) {
@@ -39,7 +39,7 @@ deriveCap_ret_t Arch_deriveCap(cte_t *slot, cap_t cap)
         return ret;
 
     case cap_frame_cap:
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
         cap = cap_frame_cap_set_capFMapType(cap, RISCVMapSv39);
 #endif
         cap = cap_frame_cap_set_capFMappedAddress(cap, 0);
@@ -111,14 +111,14 @@ finaliseCap_ret_t Arch_finaliseCap(cap_t cap, bool_t final)
                       cap_frame_cap_get_capFMappedASID(cap),
                       cap_frame_cap_get_capFMappedAddress(cap),
                       cap_frame_cap_get_capFBasePtr(cap)
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
                       , cap_frame_cap_get_capFMapType(cap)
 #endif
                      );
         }
         break;
     case cap_page_table_cap:
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
         if (final && cap_page_table_cap_get_capPTMappedASID(cap) != asidInvalid) {
 #else
         if (final && cap_page_table_cap_get_capPTIsMapped(cap)) {
@@ -136,7 +136,7 @@ finaliseCap_ret_t Arch_finaliseCap(cap_t cap, bool_t final)
             if (find_ret.status == EXCEPTION_NONE && find_ret.vspace_root == pte) {
                 deleteASID(asid, pte);
             } else {
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
                 if (!cap_page_table_cap_get_capPTRootX4(cap)) {
                     unmapPageTable(asid, cap_page_table_cap_get_capPTMappedAddress(cap),
                                    pte, cap_page_table_cap_get_capPTMapType(cap));
@@ -256,9 +256,11 @@ word_t Arch_getObjectSize(word_t t)
     case seL4_RISCV_4K_Page:
     case seL4_RISCV_PageTableObject:
         return seL4_PageBits;
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
     case seL4_RISCV_RootX4PageTableObject:
         return seL4_RootX4PageTableBits;
+#endif
+#ifdef CONFIG_RISCV_IOMMU
     case seL4_RISCV_IOMMUDDTObject:
         return seL4_IOMMUDDTBits;
     case seL4_RISCV_IOMMUDeviceObject:
@@ -305,7 +307,7 @@ cap_t Arch_createObject(object_t t, void *regionBase, word_t userSize, bool_t
         return cap_frame_cap_new(
                    asidInvalid,                    /* capFMappedASID       */
                    (word_t) regionBase,            /* capFBasePtr          */
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
                    RISCVMapSv39,                   /* capFMapType          */
 #endif
                    RISCV_4K_Page,                  /* capFSize             */
@@ -331,7 +333,7 @@ cap_t Arch_createObject(object_t t, void *regionBase, word_t userSize, bool_t
         return cap_frame_cap_new(
                    asidInvalid,                    /* capFMappedASID       */
                    (word_t) regionBase,            /* capFBasePtr          */
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
                    RISCVMapSv39,                   /* capFMapType           */
 #endif
                    RISCV_Mega_Page,                  /* capFSize             */
@@ -359,7 +361,7 @@ cap_t Arch_createObject(object_t t, void *regionBase, word_t userSize, bool_t
         return cap_frame_cap_new(
                    asidInvalid,                    /* capFMappedASID       */
                    (word_t) regionBase,            /* capFBasePtr          */
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
                    RISCVMapSv39,                   /* capFMapType          */
 #endif
                    RISCV_Giga_Page,                  /* capFSize             */
@@ -376,7 +378,7 @@ cap_t Arch_createObject(object_t t, void *regionBase, word_t userSize, bool_t
         return cap_page_table_cap_new(
                    asidInvalid,            /* capPTMappedASID    */
                    (word_t)regionBase,     /* capPTBasePtr       */
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
                    RISCVMapSv39,           /* capPTMapType       */
                    false,                  /* capPTRootX4        */
 #else
@@ -385,9 +387,11 @@ cap_t Arch_createObject(object_t t, void *regionBase, word_t userSize, bool_t
                    0                       /* capPTMappedAddress */
                );
 
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
     case seL4_RISCV_RootX4PageTableObject:
         return cap_page_table_cap_new(asidInvalid, (word_t)regionBase, RISCVMapSv39x4, true, 0);
+#endif
+#ifdef CONFIG_RISCV_IOMMU
     case seL4_RISCV_IOMMUDDTObject:
         return cap_iommu_ddt_cap_new(0, 0, 0, (word_t)regionBase);
     case seL4_RISCV_IOMMUDeviceObject:

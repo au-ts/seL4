@@ -55,7 +55,7 @@ BOOT_CODE cap_t create_mapped_it_frame_cap(cap_t pd_cap, pptr_t pptr, vptr_t vpt
     cap = cap_frame_cap_new(
               asid,                            /* capFMappedASID       */
               pptr,                            /* capFBasePtr          */
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
               RISCVMapSv39,                    /* capFMapType          */
 #endif
               frame_size,                      /* capFSize             */

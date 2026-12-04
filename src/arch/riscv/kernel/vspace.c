@@ -229,7 +229,7 @@ BOOT_CODE cap_t create_unmapped_it_frame_cap(pptr_t pptr, bool_t use_large)
     cap_t cap = cap_frame_cap_new(
                     asidInvalid,                     /* capFMappedASID       */
                     pptr,                            /* capFBasePtr          */
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
                     RISCVMapSv39,                    /* capFMapType          */
 #endif
                     0,                               /* capFSize             */
@@ -248,7 +248,7 @@ static BOOT_CODE cap_t create_it_pt_cap(cap_t vspace_cap, pptr_t pptr, vptr_t vp
     cap = cap_page_table_cap_new(
               asid,   /* capPTMappedASID      */
               pptr,   /* capPTBasePtr         */
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
               RISCVMapSv39, /* capPTMapType      */
               false,        /* capPTRootX4       */
 #else
@@ -283,7 +283,7 @@ BOOT_CODE cap_t create_it_address_space(cap_t root_cnode_cap, v_region_t it_v_re
         cap_page_table_cap_new(
             IT_ASID,               /* capPTMappedASID    */
             (word_t) rootserver.vspace,  /* capPTBasePtr       */
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
             RISCVMapSv39,                /* capPTMapType       */
             false,                       /* capPTRootX4        */
             0                            /* capPTMappedAddress */
@@ -327,8 +327,11 @@ BOOT_CODE void activate_kernel_vspace(void)
 BOOT_CODE void write_it_asid_pool(cap_t it_ap_cap, cap_t it_lvl1pt_cap)
 {
     asid_pool_t *ap = ASID_POOL_PTR(pptr_of_cap(it_ap_cap));
-#ifdef CONFIG_RISCV_IOMMU
-    ap->array[ASID_LOW(IT_ASID)] = asid_entry_new(IT_ASID, pptr_of_cap(it_lvl1pt_cap), 0, RISCVMapSv39);
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
+    ap->array[ASID_LOW(IT_ASID)] = asid_entry_new(IT_ASID, /* ASID */
+                                                  pptr_of_cap(it_lvl1pt_cap), /* rootPtr */
+                                                  0, /* deviceHeadPtr */
+                                                  RISCVMapSv39 /* mapType */);
 #else
     ap->array[ASID_LOW(IT_ASID)] = PTE_PTR(pptr_of_cap(it_lvl1pt_cap));
 #endif
@@ -340,7 +343,7 @@ BOOT_CODE void write_it_asid_pool(cap_t it_ap_cap, cap_t it_lvl1pt_cap)
 static findVSpaceForASID_ret_t findVSpaceForASID(asid_t asid)
 {
     findVSpaceForASID_ret_t ret;
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
     asid_entry_t *entry = lookupASIDEntry(asid);
     pte_t *vspace_root = entry != NULL ? (pte_t *)asid_entry_ptr_get_rootPtr(entry) : NULL;
 #else
@@ -415,7 +418,7 @@ static inline pte_t *getPPtrFromHWPTE(pte_t *pte)
     return PTE_PTR(ptrFromPAddr(pte_ptr_get_ppn(pte) << seL4_PageTableBits));
 }
 
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
 static lookupPTSlot_ret_t lookupPTSlotForMap(pte_t *lvl1pt, vptr_t vptr, word_t mapType)
 #else
 lookupPTSlot_ret_t lookupPTSlot(pte_t *lvl1pt, vptr_t vptr)
@@ -432,7 +435,7 @@ lookupPTSlot_ret_t lookupPTSlot(pte_t *lvl1pt, vptr_t vptr)
      * or already exists, in ret.ptSlot. The following formulation is an invariant of
      * the loop: */
     ret.ptBitsLeft = PT_INDEX_BITS * level + seL4_PageBits;
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
     word_t rootBits = mapType == RISCVMapSv39x4 ? seL4_RootX4PageTableIndexBits : PT_INDEX_BITS;
     ret.ptSlot = pt + ((vptr >> ret.ptBitsLeft) & MASK(rootBits));
 #else
@@ -448,12 +451,14 @@ lookupPTSlot_ret_t lookupPTSlot(pte_t *lvl1pt, vptr_t vptr)
     return ret;
 }
 
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
 lookupPTSlot_ret_t lookupPTSlot(pte_t *lvl1pt, vptr_t vptr)
 {
     return lookupPTSlotForMap(lvl1pt, vptr, RISCVMapSv39);
 }
+#endif
 
+#ifdef CONFIG_RISCV_IOMMU
 /* pageBits is zero for non-leaf changes. */
 static void synchroniseContext(asid_entry_t *entry, vptr_t vptr, word_t pageBits)
 {
@@ -566,7 +571,7 @@ static exception_t performASIDPoolInvocation(asid_t asid, asid_pool_t *poolPtr, 
     pte_t *regionBase = PTE_PTR(cap_page_table_cap_get_capPTBasePtr(cap));
     cap = cap_page_table_cap_set_capPTMappedASID(cap, asid);
     cap = cap_page_table_cap_set_capPTMappedAddress(cap, 0);
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
     word_t mapType = cap_page_table_cap_get_capPTRootX4(cap) ? RISCVMapSv39x4 : RISCVMapSv39;
     cap = cap_page_table_cap_set_capPTMapType(cap, mapType);
 #else
@@ -574,7 +579,7 @@ static exception_t performASIDPoolInvocation(asid_t asid, asid_pool_t *poolPtr, 
 #endif
     vspaceCapSlot->cap = cap;
 
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
     if (mapType == RISCVMapSv39) {
         copyGlobalMappings(regionBase);
     }
@@ -592,11 +597,13 @@ void deleteASID(asid_t asid, pte_t *vspace)
     asid_pool_t *poolPtr;
 
     poolPtr = riscvKSASIDTable[ASID_HIGH(asid)];
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
     if (poolPtr != NULL && asid_entry_ptr_get_rootPtr(&poolPtr->array[ASID_LOW(asid)]) == (word_t)vspace) {
         asid_entry_t *entry = &poolPtr->array[ASID_LOW(asid)];
         if (asid_entry_ptr_get_mapType(entry) == RISCVMapSv39x4) {
+#ifdef CONFIG_RISCV_IOMMU
             riscvIOMMURetireContext(entry);
+#endif
         } else {
             hwASIDFlush(asid);
         }
@@ -610,7 +617,7 @@ void deleteASID(asid_t asid, pte_t *vspace)
     }
 }
 
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
 void unmapPageTable(asid_t asid, vptr_t vptr, pte_t *target_pt, word_t mapType)
 #else
 void unmapPageTable(asid_t asid, vptr_t vptr, pte_t *target_pt)
@@ -621,7 +628,7 @@ void unmapPageTable(asid_t asid, vptr_t vptr, pte_t *target_pt)
         /* nothing to do */
         return;
     }
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
     asid_entry_t *entry = &riscvKSASIDTable[ASID_HIGH(asid)]->array[ASID_LOW(asid)];
     if (mapType != asid_entry_ptr_get_mapType(entry)) {
         return;
@@ -633,7 +640,7 @@ void unmapPageTable(asid_t asid, vptr_t vptr, pte_t *target_pt)
     pte_t *pt = find_ret.vspace_root;
 
     for (word_t i = 0; i < CONFIG_PT_LEVELS - 1 && pt != target_pt; i++) {
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
         word_t indexBits = i == 0 && mapType == RISCVMapSv39x4 ? seL4_RootX4PageTableIndexBits : PT_INDEX_BITS;
         ptSlot = pt + ((vptr >> RISCV_GET_LVL_PGSIZE_BITS(i)) & MASK(indexBits));
 #else
@@ -678,7 +685,7 @@ static pte_t pte_pte_invalid_new(void)
     };
 }
 
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
 void unmapPage(vm_page_size_t page_size, asid_t asid, vptr_t vptr, pptr_t pptr, word_t mapType)
 #else
 void unmapPage(vm_page_size_t page_size, asid_t asid, vptr_t vptr, pptr_t pptr)
@@ -698,7 +705,7 @@ void unmapPage(vm_page_size_t page_size, asid_t asid, vptr_t vptr, pptr_t pptr)
         return;
     }
 
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
     asid_entry_t *entry = &riscvKSASIDTable[ASID_HIGH(asid)]->array[ASID_LOW(asid)];
     if (mapType != asid_entry_ptr_get_mapType(entry)) {
         return;
@@ -732,7 +739,7 @@ void setVMRoot(tcb_t *tcb)
 
     threadRoot = TCB_PTR_CTE_PTR(tcb, tcbVTable)->cap;
 
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
     if (cap_get_capType(threadRoot) != cap_page_table_cap || cap_page_table_cap_get_capPTRootX4(threadRoot)) {
 #else
     if (cap_get_capType(threadRoot) != cap_page_table_cap) {
@@ -756,7 +763,7 @@ void setVMRoot(tcb_t *tcb)
 bool_t CONST isValidVTableRoot(cap_t cap)
 {
     return (cap_get_capType(cap) == cap_page_table_cap &&
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
             cap_page_table_cap_get_capPTMappedASID(cap) != asidInvalid &&
             !cap_page_table_cap_get_capPTRootX4(cap));
 #else
@@ -837,7 +844,7 @@ static inline bool_t CONST checkVPAlignment(vm_page_size_t sz, word_t w)
     return (w & MASK(pageBitsForSize(sz))) == 0;
 }
 
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
 static bool_t getPageTableMapping(cap_t cap, pte_t **pt, asid_t *asid, word_t *mapType)
 {
     if (cap_get_capType(cap) != cap_page_table_cap) {
@@ -860,7 +867,7 @@ static exception_t decodeRISCVPageTableInvocation(word_t label, word_t length,
             return EXCEPTION_SYSCALL_ERROR;
         }
         /* Ensure that if the page table is mapped, it is not a top level table */
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
         if (likely(cap_page_table_cap_get_capPTMappedASID(cap) != asidInvalid)) {
 #else
         if (likely(cap_page_table_cap_get_capPTIsMapped(cap))) {
@@ -891,7 +898,7 @@ static exception_t decodeRISCVPageTableInvocation(word_t label, word_t length,
         current_syscall_error.type = seL4_TruncatedMessage;
         return EXCEPTION_SYSCALL_ERROR;
     }
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
     if (unlikely(cap_page_table_cap_get_capPTMappedASID(cap) != asidInvalid)) {
 #else
     if (unlikely(cap_page_table_cap_get_capPTIsMapped(cap))) {
@@ -905,7 +912,7 @@ static exception_t decodeRISCVPageTableInvocation(word_t label, word_t length,
     word_t vaddr = getSyscallArg(0, buffer);
     cap_t lvl1ptCap = current_extra_caps.excaprefs[0]->cap;
 
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
     pte_t *lvl1pt;
     asid_t asid;
     word_t mapType;
@@ -921,12 +928,12 @@ static exception_t decodeRISCVPageTableInvocation(word_t label, word_t length,
         return EXCEPTION_SYSCALL_ERROR;
     }
 
-#ifndef CONFIG_RISCV_IOMMU
+#ifndef CONFIG_RISCV_SECOND_STAGE_PT
     pte_t *lvl1pt = PTE_PTR(cap_page_table_cap_get_capPTBasePtr(lvl1ptCap));
     asid_t asid = cap_page_table_cap_get_capPTMappedASID(lvl1ptCap);
 #endif
 
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
     word_t addressTop = mapType == RISCVMapSv39x4 ? BIT(seL4_X4GPABits) : USER_TOP;
     if (unlikely(vaddr >= addressTop)) {
 #else
@@ -954,7 +961,7 @@ static exception_t decodeRISCVPageTableInvocation(word_t label, word_t length,
         return EXCEPTION_SYSCALL_ERROR;
     }
 
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
     lookupPTSlot_ret_t lu_ret = lookupPTSlotForMap(lvl1pt, vaddr, mapType);
 #else
     lookupPTSlot_ret_t lu_ret = lookupPTSlot(lvl1pt, vaddr);
@@ -985,7 +992,7 @@ static exception_t decodeRISCVPageTableInvocation(word_t label, word_t length,
                         0,  /* read */
                         1 /* valid */
                        );
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
     cap = cap_page_table_cap_set_capPTMapType(cap, mapType);
 #else
     cap = cap_page_table_cap_set_capPTIsMapped(cap, 1);
@@ -1022,7 +1029,7 @@ static exception_t decodeRISCVFrameInvocation(word_t label, word_t length,
         vm_page_size_t frameSize = cap_frame_cap_get_capFSize(cap);
         vm_rights_t capVMRights = cap_frame_cap_get_capFVMRights(cap);
 
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
         pte_t *lvl1pt;
         asid_t asid;
         word_t mapType;
@@ -1037,7 +1044,7 @@ static exception_t decodeRISCVFrameInvocation(word_t label, word_t length,
             return EXCEPTION_SYSCALL_ERROR;
         }
 
-#ifndef CONFIG_RISCV_IOMMU
+#ifndef CONFIG_RISCV_SECOND_STAGE_PT
         pte_t *lvl1pt = PTE_PTR(cap_page_table_cap_get_capPTBasePtr(lvl1ptCap));
         asid_t asid = cap_page_table_cap_get_capPTMappedASID(lvl1ptCap);
 #endif
@@ -1058,7 +1065,7 @@ static exception_t decodeRISCVFrameInvocation(word_t label, word_t length,
         }
 
         /* check the vaddr is valid */
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
         word_t addressTop = mapType == RISCVMapSv39x4 ? BIT(seL4_X4GPABits) : USER_TOP;
         if (unlikely(vaddr >= addressTop) || BIT(pageBitsForSize(frameSize)) > addressTop - vaddr) {
 #else
@@ -1075,7 +1082,7 @@ static exception_t decodeRISCVFrameInvocation(word_t label, word_t length,
         }
 
         /* Check if this page is already mapped */
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
         lookupPTSlot_ret_t lu_ret = lookupPTSlotForMap(lvl1pt, vaddr, mapType);
 #else
         lookupPTSlot_ret_t lu_ret = lookupPTSlot(lvl1pt, vaddr);
@@ -1090,7 +1097,7 @@ static exception_t decodeRISCVFrameInvocation(word_t label, word_t length,
         asid_t frame_asid = cap_frame_cap_get_capFMappedASID(cap);
         if (unlikely(frame_asid != asidInvalid)) {
             /* this frame is already mapped */
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
             if (frame_asid != asid || mapType != cap_frame_cap_get_capFMapType(cap)) {
 #else
             if (frame_asid != asid) {
@@ -1127,7 +1134,7 @@ static exception_t decodeRISCVFrameInvocation(word_t label, word_t length,
         paddr_t frame_paddr = addrFromPPtr((void *) cap_frame_cap_get_capFBasePtr(cap));
         cap = cap_frame_cap_set_capFMappedASID(cap, asid);
         cap = cap_frame_cap_set_capFMappedAddress(cap,  vaddr);
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
         cap = cap_frame_cap_set_capFMapType(cap, mapType);
 #endif
         bool_t executable = !vm_attributes_get_riscvExecuteNever(attr);
@@ -1165,7 +1172,7 @@ exception_t decodeRISCVMMUInvocation(word_t label, word_t length, cptr_t cptr,
     switch (cap_get_capType(cap)) {
 
     case cap_page_table_cap:
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
         if (cap_page_table_cap_get_capPTRootX4(cap)) {
             current_syscall_error.type = seL4_IllegalOperation;
             return EXCEPTION_SYSCALL_ERROR;
@@ -1271,7 +1278,7 @@ exception_t decodeRISCVMMUInvocation(word_t label, word_t length, cptr_t cptr,
         vspaceCapSlot = current_extra_caps.excaprefs[0];
         vspaceCap = vspaceCapSlot->cap;
 
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
         if (unlikely(cap_get_capType(vspaceCap) != cap_page_table_cap ||
                      cap_page_table_cap_get_capPTMappedASID(vspaceCap) != asidInvalid)) {
 #else
@@ -1302,7 +1309,7 @@ exception_t decodeRISCVMMUInvocation(word_t label, word_t length, cptr_t cptr,
 
         /* Find first free ASID */
         asid = cap_asid_pool_cap_get_capASIDBase(cap);
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
         for (i = 0; i < BIT(asidLowBits) &&
              (asid + i == asidInvalid || asid_entry_ptr_get_rootPtr(&pool->array[i]) != 0); i++);
 #else
@@ -1335,10 +1342,13 @@ exception_t performPageTableInvocationMap(cap_t cap, cte_t *ctSlot,
                                           pte_t pte, pte_t *ptSlot)
 {
     ctSlot->cap = cap;
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
     if (cap_page_table_cap_get_capPTMapType(cap) == RISCVMapSv39x4) {
         /* Publish the initialized child table before making its parent valid. */
+//@billn sus
+#ifdef CONFIG_RISCV_IOMMU
         fence_iorw_iorw();
+#endif
     }
 #endif
     *ptSlot = pte;
@@ -1353,7 +1363,7 @@ exception_t performPageTableInvocationMap(cap_t cap, cte_t *ctSlot,
 
 exception_t performPageTableInvocationUnmap(cap_t cap, cte_t *ctSlot)
 {
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
     if (cap_page_table_cap_get_capPTMappedASID(cap) != asidInvalid) {
 #else
     if (cap_page_table_cap_get_capPTIsMapped(cap)) {
@@ -1363,13 +1373,13 @@ exception_t performPageTableInvocationUnmap(cap_t cap, cte_t *ctSlot)
             cap_page_table_cap_get_capPTMappedASID(cap),
             cap_page_table_cap_get_capPTMappedAddress(cap),
             pt
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
             , cap_page_table_cap_get_capPTMapType(cap)
 #endif
         );
         clearMemory((void *)pt, seL4_PageTableBits);
     }
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
     cap_page_table_cap_ptr_set_capPTMappedASID(&(ctSlot->cap), asidInvalid);
 #else
     cap_page_table_cap_ptr_set_capPTIsMapped(&(ctSlot->cap), 0);
@@ -1397,7 +1407,7 @@ static exception_t performPageGetAddress(void *vbase_ptr, bool_t call)
     return EXCEPTION_NONE;
 }
 
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
 static exception_t updatePTE(pte_t pte, pte_t *base, asid_entry_t *entry, vptr_t vptr, word_t pageBits)
 #else
 static exception_t updatePTE(pte_t pte, pte_t *base)
@@ -1422,7 +1432,7 @@ exception_t performPageInvocationMapPTE(cap_t cap, cte_t *ctSlot,
                                         pte_t pte, pte_t *base)
 {
     ctSlot->cap = cap;
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
     return updatePTE(pte, base, lookupASIDEntry(cap_frame_cap_get_capFMappedASID(cap)),
                      cap_frame_cap_get_capFMappedAddress(cap), pageBitsForSize(cap_frame_cap_get_capFSize(cap)));
 #else
@@ -1442,7 +1452,7 @@ exception_t performPageInvocationUnmap(cap_t cap, cte_t *ctSlot)
                   cap_frame_cap_get_capFMappedASID(cap),
                   cap_frame_cap_get_capFMappedAddress(cap),
                   cap_frame_cap_get_capFBasePtr(cap)
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
                   , cap_frame_cap_get_capFMapType(cap)
 #endif
                  );
@@ -1451,7 +1461,7 @@ exception_t performPageInvocationUnmap(cap_t cap, cte_t *ctSlot)
     cap_t slotCap = ctSlot->cap;
     slotCap = cap_frame_cap_set_capFMappedAddress(slotCap, 0);
     slotCap = cap_frame_cap_set_capFMappedASID(slotCap, asidInvalid);
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
     slotCap = cap_frame_cap_set_capFMapType(slotCap, RISCVMapSv39);
 #endif
     ctSlot->cap = slotCap;

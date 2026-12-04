@@ -125,7 +125,7 @@ void print_cap_arch(cap_t cap)
 {
     switch (cap_get_capType(cap)) {
     case cap_page_table_cap: {
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
         if (cap_page_table_cap_get_capPTMapType(cap) != RISCVMapSv39) {
             printf("[non-native page table %p]\n", (void *)cap_page_table_cap_get_capPTBasePtr(cap));
             break;
@@ -151,7 +151,7 @@ void print_cap_arch(cap_t cap)
         break;
     }
     case cap_frame_cap: {
-#ifdef CONFIG_RISCV_IOMMU
+#ifdef CONFIG_RISCV_SECOND_STAGE_PT
         if (cap_frame_cap_get_capFMapType(cap) != RISCVMapSv39) {
             printf("[non-native frame %p]\n", (void *)cap_frame_cap_get_capFBasePtr(cap));
             break;
