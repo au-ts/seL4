@@ -24,7 +24,7 @@ BOOT_CODE void vcpu_boot_init(void)
     /* Work out this implementation's "VMIDLEN" */
     hgatp_t hgatp = hgatp_new(0 /* PPN */,
                               MASK(VMID_MAX_BITS),
-                              0 /* mode */);
+                              SATP_MODE);
     write_hgatp(hgatp.words[0]);
     hgatp.words[0] = read_hgatp();
     write_hgatp(0);
