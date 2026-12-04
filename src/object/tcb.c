@@ -451,6 +451,7 @@ void remoteQueueUpdate(tcb_t *tcb)
         /* reschedule if the target core is idle or we are waking a higher priority thread (or
          * if a new irq would need to be set on MCS) */
         if (targetCurThread == NODE_STATE_ON_CORE(ksIdleThread, tcb->tcbAffinity)  ||
+            !isSchedulable(targetCurThread) ||
             tcb->tcbPriority > targetCurThread->tcbPriority
 #ifdef CONFIG_KERNEL_MCS
             || NODE_STATE_ON_CORE(ksReprogram, tcb->tcbAffinity)
