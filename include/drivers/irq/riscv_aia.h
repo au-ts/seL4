@@ -143,6 +143,14 @@ static inline void aia_init_hart(void) {
 
 static inline void aia_init_controller(void) {
 #ifdef CONFIG_RISCV_APLIC
+    aplic_write(&aplic->domaincfg, 0);
+    uint32_t domaincfg = aplic->domaincfg;
+    if (domaincfg & APLIC_DOMAINCFG_DM) {
+        printf("APLIC does NOT supports direct delivery\n");
+    } else {
+        printf("APLIC does supports direct delivery\n");
+    }
+
     aplic_write(&aplic->domaincfg, APLIC_DOMAINCFG_DM);
     for (word_t source = 1; source <= APLIC_NUM_SOURCES; source++) {
         aplic_write(&aplic->sourcecfg[source - 1], APLIC_SOURCECFG_INACTIVE);
