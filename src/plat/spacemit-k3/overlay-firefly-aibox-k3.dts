@@ -22,5 +22,5 @@
         reg = <0x00000001 0x02000000 0x00000009 0x00000000>;
     };
 
-    @billn add reserved devices
+    /* @billn add reserved devices */
 };
