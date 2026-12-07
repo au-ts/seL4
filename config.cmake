@@ -376,8 +376,8 @@ if(KernelRiscvAIA AND (NOT KernelSel4ArchRiscV64 OR KernelMaxNumNodes GREATER 1 
                      KernelVerificationBuild))
   message(FATAL_ERROR "AIA requires a non-verification, single-hart RV64 kernel")
 endif()
-if(KernelRiscvAIA AND NOT (KernelPlatformAriane OR KernelPlatformQEMURiscVVirt))
-  message(FATAL_ERROR "AIA platform configuration is supported on Ariane and QEMU RISC-V virt")
+if(KernelRiscvAIA AND NOT (KernelPlatformAriane OR KernelPlatformQEMURiscVVirt OR KernelPlatformFireflyAiboxK3))
+  message(FATAL_ERROR "AIA platform configuration is only supported on Ariane, QEMU RISC-V virt, and Firefly AIBOX-K3")
 endif()
 
 if(DEFINED KernelDTSList AND (NOT "${KernelDTSList}" STREQUAL ""))

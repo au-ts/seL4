@@ -8,6 +8,13 @@
 #include <sel4/arch/constants.h>
 #include <util.h>
 
+/* This is a check that prevents using this driver blindly. Extend the list if
+ * this driver is confirmed to be working on other platforms. */
+#if !defined(CONFIG_PLAT_QEMU_RISCV_VIRT) && \
+    !defined(CONFIG_PLAT_FIREFLY_AIBOX_K3)
+#error "Check if this platform supports AIA."
+#endif
+
 compile_assert(imsic_irq_table_capacity, IMSIC_NUM_IDS <= PLIC_MAX_IRQ)
 
 // *iselect values to access AIA CSRs

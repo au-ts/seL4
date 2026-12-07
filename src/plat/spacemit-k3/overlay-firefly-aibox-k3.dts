@@ -1,0 +1,26 @@
+/*
+ * Copyright 2026, UNSW
+ *
+ * SPDX-License-Identifier: GPL-2.0-only
+ */
+
+/ {
+    reserved-memory {
+        /delete-node/ linux,cma;
+    };
+
+    chosen {
+        seL4,boot-cpu = <&{/cpus/cpu@0}>;
+        seL4,kernel-devices = &{/soc/interrupt-controller@e0804000};
+    };
+
+    /*
+    * Main memory layout @billn explain
+    */
+    memory@102000000 {
+        device_type = "memory";
+        reg = <0x00000001 0x02000000 0x00000009 0x00000000>;
+    };
+
+    @billn add reserved devices
+};

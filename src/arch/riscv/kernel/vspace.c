@@ -330,7 +330,9 @@ BOOT_CODE void write_it_asid_pool(cap_t it_ap_cap, cap_t it_lvl1pt_cap)
 #ifdef CONFIG_RISCV_SECOND_STAGE_PT
     ap->array[ASID_LOW(IT_ASID)] = asid_entry_new(IT_ASID, /* ASID */
                                                   pptr_of_cap(it_lvl1pt_cap), /* rootPtr */
+#ifdef CONFIG_RISCV_IOMMU
                                                   0, /* deviceHeadPtr */
+#endif
                                                   RISCVMapSv39 /* mapType */);
 #else
     ap->array[ASID_LOW(IT_ASID)] = PTE_PTR(pptr_of_cap(it_lvl1pt_cap));
@@ -583,7 +585,12 @@ static exception_t performASIDPoolInvocation(asid_t asid, asid_pool_t *poolPtr, 
     if (mapType == RISCVMapSv39) {
         copyGlobalMappings(regionBase);
     }
-    poolPtr->array[ASID_LOW(asid)] = asid_entry_new(asid, (word_t)regionBase, 0, mapType);
+    poolPtr->array[ASID_LOW(asid)] = asid_entry_new(asid, /* ASID */
+                                                    (word_t)regionBase, /* rootPtr */
+#ifdef CONFIG_RISCV_IOMMU
+                                                    0, /* deviceHeadPtr */
+#endif
+                                                    mapType /* mapType */);
 #else
     copyGlobalMappings(regionBase);
     poolPtr->array[ASID_LOW(asid)] = regionBase;
