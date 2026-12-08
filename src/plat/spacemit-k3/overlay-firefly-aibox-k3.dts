@@ -15,12 +15,22 @@
     };
 
     /*
-    * Main memory layout @billn explain
-    */
+     * Main memory layout
+     *
+     * The 32 GiB variant of the board places DRAM at 0x1_0000_0000 - 0x9_0000_0000.
+     * U-Boot hides the first 32 MiB, which holds OpenSBI, the rcpu
+     * runtime ("esos") and the other carve-outs in /reserved-memory, and
+     * passes Linux a single memory node starting at 0x1_0200_0000.
+     */
     memory@102000000 {
         device_type = "memory";
-        reg = <0x00000001 0x02000000 0x00000009 0x00000000>;
+        reg = <0x00000001 0x02000000 0x00000007 0xfe000000>;
     };
 
-    /* @billn add reserved devices */
+    reserved-memory {
+        framebuffer@3fe000000 {
+            reg = <0x00000003 0xfe000000 0x00000000 0x02000000>;
+            no-map;
+        };
+    };
 };
