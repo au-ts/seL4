@@ -33,8 +33,8 @@ block frame_cap {
 
 -- Second-level page table
 block page_table_cap {
-    padding                         4
-    field       capPTMappedASID     12
+    padding                         3
+    field       capPTMappedASID     13
     field_high  capPTBasePtr        48
 
     field       capType             5
@@ -47,8 +47,8 @@ block page_table_cap {
 
 -- First-level page table (page directory)
 block page_directory_cap {
-    padding                         4
-    field       capPDMappedASID     12
+    padding                         3
+    field       capPDMappedASID     13
     field_high  capPDBasePtr        48
 
     field       capType             5
@@ -60,8 +60,8 @@ block page_directory_cap {
 }
 
 block pdpt_cap {
-    padding                          4
-    field       capPDPTMappedASID    12
+    padding                          3
+    field       capPDPTMappedASID    13
     field_high  capPDPTBasePtr       48
 
     field       capType              5
@@ -75,8 +75,8 @@ block pml4_cap(capPML4MappedASID, capPML4BasePtr, capType, capPML4IsMapped) {
 
     field       capType             5
     field       capPML4IsMapped     1
-    padding                         46
-    field       capPML4MappedASID   12
+    padding                         45
+    field       capPML4MappedASID   13
 }
 
 -- Cap to the table of 2^6 ASID pools
@@ -92,8 +92,8 @@ block asid_pool_cap {
     padding 64
 
     field       capType         5
-    field       capASIDBase     12
-    padding                     10
+    field       capASIDBase     13
+    padding                      9
     field_high  capASIDPool     37
 }
 
